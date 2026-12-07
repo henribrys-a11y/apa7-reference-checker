@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Browser smoke test</title>
+<!-- Serve this folder over HTTP (python3 -m http.server) and open tests/browser-smoke.html. -->
+<body>
+<pre id="out">running</pre>
+<iframe id="f" src="../index.html" style="width:400px;height:300px"></iframe>
+<script>
+document.getElementById('f').onload = async () => {
+  const w = document.getElementById('f').contentWindow, d = w.document, out = [], $ = id => d.getElementById(id);
+  try {
+    w.onerror = m => out.push('CONSOLE_ERROR ' + m);
+    d.querySelector('input[name=mode][value="check"]').click(); $('sample').click();
+    out.push('checkMode entries=' + d.querySelectorAll('.entry').length + ' missingTags=' + d.querySelectorAll('.tag.missing').length + ' toolbarHidden=' + $('rewriteToolbar').hidden);
+    d.querySelector('input[name=mode][value="rewrite"]').click();
+    out.push('button=' + JSON.stringify($('check').textContent));
+    $('sample').click();
+    out.push('focusOnResults=' + (d.activeElement === $('results-title')));
+    out.push('suggestions=' + d.querySelectorAll('.entry .edit-area textarea').length);
+    out.push('placeholders=' + d.querySelectorAll('#output mark.ph').length);
+    out.push('italics=' + d.querySelectorAll('#output .suggested i').length);
+    out.push('noticeLinks=' + d.querySelectorAll('#notices a[href^="#entry-"]').length);
+    // untick Baker (entry 2) and edit Turner (entry 3)
+    $('use-2').click();
+    const ta = $('edit-text-3'); ta.value = 'Turner, L. (2021). A book with the publisher omitted. Edited Press.'; ta.dispatchEvent(new w.Event('input'));
+    const report = $('reportText').value;
+    out.push('reportKeepsOriginalBaker=' + report.includes('Baker, J., and M. Chen.') + ' reportHasEdit=' + report.includes('Edited Press.'));
+    const before = $('doc').value; $('replace').click();
+    const after = $('doc').value;
+    out.push('bodyUntouched=' + after.startsWith(before.split('References')[0]) + ' replacedHasEdit=' + after.includes('Edited Press.') + ' undoVisible=' + !$('undo').hidden);
+    $('undo').click(); out.push('undoExact=' + ($('doc').value === before));
+    $('clear').click(); $('check').click(); out.push('emptyMsg=' + JSON.stringify($('formMsg').textContent) + ' resultsHidden=' + $('results').hidden);
+    out.push('docXmlParser=' + (typeof w.docxXmlToText === 'function'));
+    try {
+      const bytes = await (await fetch('../samples/sample-essay.docx')).arrayBuffer();
+      const txt = await w.readDocx(new w.File([bytes], 'sample.docx'));
+      out.push('docxMatchesSample=' + (txt === $('sample-text').textContent.trim()));
+    } catch (e) { out.push('docx skipped: ' + e.message); }
+  } catch (e) { out.push('ERROR ' + e + ' ' + e.stack); }
+  document.getElementById('out').textContent = out.join('\n');
+  document.title = 'DONE';
+};
+</script>
+</body>

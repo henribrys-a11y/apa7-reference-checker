@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A private, local APA 7 reference list checker with optional corrected suggestions."><title>APA 7 Reference Checker</title><style>
+:root{color-scheme:light dark;--bg:#f3f5f7;--panel:#fff;--ink:#16202a;--muted:#4f5d6b;--line:#d5dce3;--field:#6b7886;--accent:#1f5b92;--accent-ink:#fff;--accent-soft:#e8f0f8;--red:#9b2323;--redbg:#fdecec;--amber:#6f4500;--amberbg:#fdf0d5;--green:#17603a;--greenbg:#e3f4e9;--s1:8px;--s2:16px;--s3:24px;--s4:32px;--r:10px}
+@media (prefers-color-scheme:dark){:root{--bg:#0f161d;--panel:#18222c;--ink:#e9eef3;--muted:#a9b6c2;--line:#2e3b48;--field:#8394a5;--accent:#8cc1f0;--accent-ink:#0b1824;--accent-soft:#1c3247;--red:#ffb8b8;--redbg:#43201f;--amber:#ffd888;--amberbg:#3d311a;--green:#9fe0b4;--greenbg:#183829}}
+*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}
+.wrap{max-width:1040px;margin:0 auto;padding:0 var(--s2)}
+.skip{position:absolute;left:var(--s1);top:-100px;z-index:10;background:var(--panel);color:var(--accent);padding:var(--s1) var(--s2);border:2px solid var(--accent);border-radius:var(--r);font-weight:650}.skip:focus{top:var(--s1)}
+.top{background:var(--panel);border-bottom:1px solid var(--line)}.top .wrap{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);align-items:center;justify-content:space-between;min-height:56px;padding-top:var(--s1);padding-bottom:var(--s1)}
+.top h1{font-size:1.05rem;margin:0;letter-spacing:.01em}.privacy{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;color:var(--muted)}.privacy svg{color:var(--green)}
+main{padding-top:var(--s3);padding-bottom:var(--s4)}.intro{margin:0 0 var(--s2);color:var(--muted);max-width:68ch}
+h2{font-size:1.25rem;margin:0 0 var(--s2)}h3{font-size:1rem;margin:0}p{margin:var(--s1) 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:var(--s3);margin:0 0 var(--s2)}
+label{font-weight:650}.field-label{display:block;margin-bottom:var(--s1)}
+textarea{display:block;width:100%;padding:12px;border:1px solid var(--field);border-radius:8px;background:var(--bg);color:var(--ink);font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical}
+#doc{min-height:240px}#doc.dragging{border:2px dashed var(--accent);background:var(--accent-soft)}
+.hint{font-size:.9rem;color:var(--muted)}kbd{font:inherit;font-size:.85em;border:1px solid var(--field);border-radius:4px;padding:0 4px}
+.file-row{display:flex;flex-wrap:wrap;gap:var(--s1) var(--s2);align-items:center;margin-top:var(--s2)}input[type=file]{max-width:100%;color:var(--ink);font:inherit;font-size:.9rem}
+input[type=file]::file-selector-button{min-height:44px;margin-right:var(--s1);padding:0 var(--s2);border:1px solid var(--field);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+fieldset{border:1px solid var(--line);border-radius:var(--r);margin:var(--s2) 0;padding:var(--s1) var(--s2) var(--s2)}legend{font-weight:650;padding:0 var(--s1)}
+.choice{display:flex;align-items:center;gap:var(--s1);min-height:44px;font-weight:400;cursor:pointer}.choice input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
+.row{display:flex;flex-wrap:wrap;gap:var(--s1);align-items:center;margin-top:var(--s2)}
+button{min-height:44px;padding:0 var(--s2);border-radius:8px;font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);transition:filter .15s,background .15s}
+button:hover{filter:brightness(1.08)}button.secondary{background:transparent;color:var(--accent)}button.secondary:hover,button.quiet:hover{background:var(--accent-soft);filter:none}
+button.quiet{background:transparent;color:var(--ink);border-color:var(--field)}button:disabled{opacity:.55;cursor:not-allowed;filter:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.entry:focus-visible,h2:focus-visible{outline-offset:4px}
+.msg{margin:var(--s1) 0 0;padding:var(--s1) 12px;border-radius:8px;background:var(--redbg);color:var(--red);border:1px solid currentColor;font-weight:600}
+.busy{color:var(--muted);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s1);margin:0 0 var(--s2)}
+.stat{border:1px solid var(--line);border-radius:var(--r);padding:12px var(--s2);background:var(--bg)}.stat .num{display:block;font-size:1.8rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.stat .lbl{font-size:.85rem;color:var(--muted)}.stat.bad .num{color:var(--red)}
+.notice{margin:0 0 var(--s1);padding:12px var(--s2);border-radius:8px;background:var(--amberbg);color:var(--amber);border-left:4px solid currentColor}.notice a{color:inherit;font-weight:650}.notice ul{margin:4px 0 0;padding-left:20px}
+.toolbar{display:flex;flex-wrap:wrap;gap:var(--s1);margin:0 0 var(--s2)}
+.filters{display:flex;flex-wrap:wrap;gap:var(--s1);margin:var(--s2) 0}.filters button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.entry{border:1px solid var(--line);border-radius:var(--r);padding:var(--s2);margin:0 0 var(--s1);background:var(--panel)}
+.entry-head{display:flex;flex-wrap:wrap;gap:var(--s1);align-items:center;margin-bottom:var(--s1)}
+.chip{font-size:.8rem;padding:2px 10px;border-radius:999px;border:1px solid var(--field);color:var(--muted)}
+.badge{font-size:.8rem;font-weight:700;padding:2px 10px;border-radius:999px;border:1px solid currentColor}.badge.OK{background:var(--greenbg);color:var(--green)}.badge.Warnings{background:var(--amberbg);color:var(--amber)}.badge.Missing{background:var(--redbg);color:var(--red)}
+.kicker{margin:var(--s2) 0 0;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ref{margin:4px 0 0}.tag{display:inline-block;margin:2px;padding:0 6px;border-radius:5px;border:1px solid currentColor;font-weight:650;font-size:.9em}.tag.missing{background:var(--redbg);color:var(--red)}.tag.check{background:var(--amberbg);color:var(--amber)}
+.ph{background:var(--amberbg);color:var(--amber);border:1px dashed currentColor;border-radius:4px;padding:0 3px;font-weight:650;font-style:normal}
+.suggested{padding:var(--s1) 12px;border-left:3px solid var(--green);background:var(--bg);border-radius:0 6px 6px 0}.suggested.unused{border-left-color:var(--field);opacity:.75}
+.changes{margin:var(--s1) 0 0;padding-left:20px;font-size:.92rem;color:var(--muted)}
+.edit-area{margin-top:var(--s1)}.edit-area textarea{min-height:90px}
+.corrected{margin-top:var(--s3);padding-top:var(--s2);border-top:1px solid var(--line)}.hang{padding-left:2em;text-indent:-2em;margin:0 0 var(--s1)}
+details{margin-top:var(--s2)}summary{cursor:pointer;font-weight:650;min-height:32px}#reportText,#correctedText{min-height:160px;margin-top:var(--s1)}
+.verify{margin-top:var(--s2);font-weight:650}
+footer{color:var(--muted);font-size:.9rem;padding-bottom:var(--s4)}footer ul{padding-left:20px}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media (max-width:520px){.panel{padding:var(--s2)}.stat .num{font-size:1.5rem}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media (forced-colors:active){button,.tag,.badge,.chip,.ph,.stat,.entry,.notice,.msg{border:1px solid CanvasText}.filters button[aria-pressed=true]{outline:2px solid Highlight}}
+@media print{body{background:#fff;color:#000;font-size:11pt}.top,.skip,.input-panel,.intro,button,.toolbar,.filters,.edit-area,.choice-row,textarea,details,footer{display:none!important}.panel,.entry,.stat{border:1px solid #000;background:#fff;color:#000;box-shadow:none}.entry{break-inside:avoid;display:block!important}.stat .num,.stat .lbl,.kicker,.changes,.chip{color:#000}.tag,.badge,.ph,.notice{background:#fff!important;color:#000!important;border:1px solid #000}.suggested{background:#fff;border-left:3px solid #000}a{color:#000}}
+</style></head><body><a class="skip" href="#main">Skip to main content</a>
+<header class="top"><div class="wrap"><h1>APA 7 Reference Checker</h1><span class="privacy"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2M3 7h10v7H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Nothing leaves your browser.</span></div></header>
+<main id="main" class="wrap" tabindex="-1"><p class="intro">Check an APA 7 reference list and its in-text citations before you submit. Choose whether to mark problems only, or also get a conservative corrected version.</p>
+<p id="status" class="sr" role="status" aria-live="polite"></p>
+<section class="panel input-panel" aria-labelledby="input-title"><h2 id="input-title">Your document</h2>
+<label class="field-label" for="doc">Paste your essay and reference list</label>
+<textarea id="doc" aria-describedby="doc-hint" spellcheck="false" placeholder="Paste your essay and references here. Include a “References” heading where possible."></textarea>
+<p id="doc-hint" class="hint">Press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in the text box to check. You can also drop a .txt or .docx file onto it.</p>
+<div class="file-row"><label for="upload">Or choose a .txt or .docx file (up to 10 MB)</label><input id="upload" type="file" accept=".txt,.docx,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="file-hint"><span id="fileBusy" class="busy" aria-live="polite"></span></div>
+<p id="file-hint" class="hint">PDF files are not supported. Copy and paste their text instead.</p>
+<p id="uploadError" class="msg" role="alert" hidden></p>
+<fieldset><legend>What should the checker do?</legend>
+<label class="choice"><input type="radio" name="mode" value="check" checked> Check only: mark problems</label>
+<label class="choice"><input type="radio" name="mode" value="rewrite"> Check and suggest a corrected version</label></fieldset>
+<div class="row"><button id="check" type="button">Check references</button><button id="sample" type="button" class="secondary">Load sample</button><button id="clear" type="button" class="quiet">Clear</button></div>
+<p id="formMsg" class="msg" role="alert" hidden></p></section>
+<section id="results" class="panel" aria-labelledby="results-title" hidden><h2 id="results-title" tabindex="-1">Results</h2>
+<div id="summary" class="stats"></div><div id="notices"></div>
+<div class="toolbar"><button id="copy" type="button" class="secondary">Copy annotated list</button><button id="download" type="button" class="secondary">Download report (.txt)</button></div>
+<div id="rewriteToolbar" class="toolbar" hidden><button id="copyCorrected" type="button">Copy corrected list</button><button id="downloadCorrected" type="button" class="secondary">Download corrected list (.txt)</button><button id="replace" type="button" class="secondary">Replace references in my document</button><button id="undo" type="button" class="quiet" hidden>Undo</button></div>
+<p id="placeholderNote" class="hint" hidden>Placeholders in square brackets need details from the original source.</p>
+<div class="filters" role="group" aria-label="Filter entries by status"><button type="button" class="quiet filter" data-filter="all" aria-pressed="true">All <span></span></button><button type="button" class="quiet filter" data-filter="Missing" aria-pressed="false">Missing <span></span></button><button type="button" class="quiet filter" data-filter="Warnings" aria-pressed="false">Warnings <span></span></button><button type="button" class="quiet filter" data-filter="OK" aria-pressed="false">OK <span></span></button></div>
+<div id="output"></div>
+<section id="corrected" class="corrected" aria-labelledby="corrected-title" hidden><h3 id="corrected-title">Corrected reference list</h3><p class="hint">Accepted suggestions in alphabetical order. Placeholders in square brackets need details from the original source.</p><div id="correctedList"></div>
+<details id="correctedDetails"><summary>Corrected list as plain text</summary><label for="correctedText" class="hint">Select and copy this text if the copy button is blocked.</label><textarea id="correctedText" readonly></textarea></details></section>
+<details id="reportDetails"><summary>Plain-text report (select and copy)</summary><label for="reportText" class="hint">The same text as the copy and download buttons.</label><textarea id="reportText" readonly></textarea></details>
+<p class="verify">Please verify every detail against the original source. This tool uses heuristics and may miss errors or flag valid formatting.</p></section>
+<footer>Local rule-based aid. It does not replace your institution’s guidance or the APA manual.
+<details><summary>How it works and its limits</summary><ul><li>The checker finds the References heading, splits the list into entries and guesses each entry’s type (journal article, book, chapter, webpage or report) from patterns such as volume(issue), “In … (Eds.)” and URLs.</li><li>It checks the elements APA 7 requires for that type and marks gaps as <strong>[MISSING: …]</strong> and doubtful formatting as <strong>[CHECK: …]</strong>. It matches in-text citations against the list.</li><li>The corrected version makes mechanical fixes only: “&amp;” before the last author, surname-first initials, DOI format, “Retrieved from”, APA 6 locations, full stops, en dashes and spacing.</li><li>It never invents a year, DOI, URL, page number, publisher or any other detail. Missing details become placeholders in square brackets for you to fill from the source.</li><li>Unusual formats can be misread, and it cannot tell whether a source or DOI is real.</li></ul></details></footer></main>
+<script type="text/plain" id="sample-text">A short student essay demonstrates citation matching (Baker & Chen, 2020), cites a missing source (Turner, 2019), and discusses Lee (2018). Organisations also publish useful guidance (Education Group, 2023). A further claim is attributed to Unknown (2022).
+
+References
+
+Young, P. (n.d.). A web article without a link. Example Site. Retrieved from
+Baker, J., and M. Chen. (2020). Careful research. Journal of Study, 12(2), 34–40. doi:10.1000/example
+Turner, L. (2021). A book with the publisher omitted.
+Lee, R. (2018). Learning in practice. In K. Moss (Ed.), Teaching today (pp. 22–31). North Press.
+Adams, A. (2017). Notes on clear writing. Example Press.
+Brown, C. (2022). An article missing its DOI. Journal of Methods, 4(1), 10–18.
+Education Group. (2023). Annual learning report (Report No. 7). Research Office.
+Green, G. (2024). An article without pages. Journal of Gaps, 5(1).
+Frank, F. An undated research note. Journal of Notes, 2(1), 1–3.
+Clark, D. (2021). An online resource. Learning Hub. Retrieved from https://example.org/resource
+Evans, E. (2019). Another book. London, UK: Old Press.</script>
+<script>
+// BEGIN CHECKER
+function checkDocument(text) {
+  text = String(text || '').replace(/\r\n?/g, '\n').replace(/ /g, ' ');
+  const warnings = [];
+  const heading = /(?:^|\n)[ \t]*(references|reference list|bibliography|works cited)[ \t]*:?[ \t]*(?:\n|$)/i;
+  const match = heading.exec(text);
+  let body = '', refText = text;
+  if (match) { body = text.slice(0, match.index); refText = text.slice(match.index + match[0].length); }
+  else if (text.trim()) warnings.push('No References heading found; the whole document was checked as a reference list.');
+
+  // --- split entries: blank lines always split; single lines split when they start like an entry
+  const DATE = String.raw`\(\s*(?:\d{4}[a-z]?(?:,\s*[A-Z][a-z]+\.?(?:\s+\d{1,2}(?:\s*[–-]\s*\d{1,2})?)?)?|n\.\s?d\.|in press)\s*\)`;
+  const startsEntry = s => new RegExp(String.raw`^[A-Z][A-Za-z'’\-]+(?:[ \-][A-Z][A-Za-z'’\-]+)*,\s+(?:[A-Z]\.|[A-Z][a-z]+\s)`).test(s)
+    || new RegExp(String.raw`^[^()]{2,150}?` + DATE).test(s);
+  const raw = [];
+  for (const para of refText.split(/\n\s*\n/)) {
+    let fresh = true;
+    for (const line of para.split('\n')) {
+      const s = line.trim(); if (!s) continue;
+      if (fresh || startsEntry(s) || !raw.length) raw.push(s); else raw[raw.length - 1] += ' ' + s;
+      fresh = false;
+    }
+  }
+
+  const dateRe = new RegExp(DATE, 'i');
+  const INITIALS = /,\s*(?:[A-Z]\.[\s-]*)+/;
+  const entries = raw.map((original, i) => {
+    const tags = [], add = (kind, label) => { if (!tags.some(t => t.label === label)) tags.push({kind, label}); };
+    // author / date / rest
+    const dm = dateRe.exec(original);
+    let authorPart, rest;
+    if (dm) { authorPart = original.slice(0, dm.index).trim(); rest = original.slice(dm.index + dm[0].length).replace(/^\s*\.?\s*/, ''); }
+    else {
+      add('missing', 'year');
+      const pm = /^((?:[A-Z][A-Za-z'’\- ]+,\s*(?:[A-Z]\.[\s-]*)+(?:,\s*|,?\s*(?:&|and)\s+)?)+)/.exec(original);
+      if (pm) { authorPart = pm[1].trim(); rest = original.slice(pm[1].length).trim(); }
+      else { authorPart = ''; rest = original; }
+    }
+    const personal = INITIALS.test(authorPart) || /^(?:[A-Z]\.\s*)+[A-Z][a-z]/.test(authorPart) || /^[A-Z][a-z'’\-]+,\s*[A-Z][a-z]+/.test(authorPart);
+    if (dm && !authorPart) add('missing', 'author');
+    if (authorPart && !/[.)]$/.test(authorPart)) add('check', 'full stop after the author');
+    if (personal && /\band\b/.test(authorPart)) add('check', 'use & before the final author');
+    if (personal && (/(?:^|,\s*|\band\s+|&\s*)(?:[A-Z]\.\s*)+[A-Z][a-z]/.test(authorPart) || /^[A-Z][a-z'’\-]+,\s*[A-Z][a-z]{2,}/.test(authorPart))) add('check', 'use surname, initials format');
+    const authorCount = (authorPart.match(/[A-Za-z'’\-]+,\s*(?:[A-Z]\.[\s-]*)+/g) || []).length;
+    if (authorCount > 20 && !/(?:\.\.\.|…)/.test(authorPart)) add('check', 'more than 20 authors: list 19, an ellipsis, then the last author');
+    if (dm && !/^\s*\./.test(original.slice(dm.index + dm[0].length))) add('check', 'full stop after the date');
+
+    // separate a trailing URL / DOI
+    const um = /\b(https?:\/\/\S+|doi:\s*\S+)/i.exec(rest);
+    const link = um ? um[1] : '';
+    const textPart = (um ? rest.slice(0, um.index) : rest).trim();
+    const segs = textPart.split(/(?<=[.?!])\s+(?=[A-Z0-9(“"‘'])/).map(x => x.trim()).filter(Boolean);
+    const title = segs[0] || '';
+    const after = segs.slice(1).filter(x => !/^Retrieved\b/i.test(x));
+    const src = segs.slice(1).join(' ');
+    if (!title || !/[.?!]$/.test(title)) add('missing', 'title');
+
+    const isDoi = /doi/i.test(link);
+    const volRe = /,\s*(\d+)\s*(\(\s*[\w–\- ]+\s*\))?\s*(?:,\s*((?:Article\s+)?[A-Za-z]?\d+[A-Za-z]?(?:\s*[–-]\s*[A-Za-z]?\d+)?))?\s*\.?\s*$/;
+    let type = 'unknown';
+    if (/\bIn\s+.+\((?:Eds?\.)\)/.test(original) || /\bIn\s+[A-Z].*\(pp?\.\s*\d/.test(original)) type = 'chapter';
+    else if (/^[A-Z][^,]*,\s*\d+\s*(?:\(|,|\.?$)/.test(src) || (isDoi && volRe.test(src))) type = 'journal';
+    else if (/\b(?:Report|Technical report|Working paper|White paper|Policy brief)\b/i.test(textPart) && !/,\s*\d+\s*\(/.test(src)) type = 'report';
+    else if (isDoi && title) type = 'book';
+    else if (link || /\bRetrieved\b/i.test(src) || /\d{4},\s*[A-Z]/.test(dm ? dm[0] : '')) type = 'webpage';
+    else if (title) type = 'book';
+
+    if (type === 'journal') {
+      const vm = volRe.exec(src);
+      if (!/^[A-Z][^,]+,/.test(src)) add('missing', 'journal name');
+      if (!vm) add('missing', 'volume');
+      else {
+        if (!vm[2]) add('check', 'issue number (add it if the journal uses issues)');
+        if (!vm[3]) add('missing', 'page range or article number');
+      }
+      if (!link) add('missing', 'DOI');
+      else if (/^doi:/i.test(link)) add('check', 'write the DOI as https://doi.org/…');
+      else if (isDoi && !/^https:\/\/doi\.org\//i.test(link)) add('check', 'use the https://doi.org/ DOI format');
+    } else if (type === 'book') {
+      if (!after.length) { if (personal || !authorPart) add('missing', 'publisher'); else if (!link) add('check', 'publisher (omit only if it is the same as the group author)'); }
+      if (/\b[A-Z][A-Za-z .]+(?:,\s*[A-Z][A-Za-z .]+)?\s*:\s*[A-Z]/.test(src)) add('check', 'publisher location is an APA 6 leftover');
+    } else if (type === 'chapter') {
+      if (!/\((?:Eds?\.)\)/.test(original)) add('missing', 'editors');
+      if (!/\(pp?\.\s*\d+(?:\s*[–-]\s*\d+)?\)/.test(original)) add('missing', 'page range (pp. x–y)');
+      const tail = (original.split(/\((?:Eds?\.)\)\s*,?/)[1] ?? original.split(/\bIn\s+/)[1] ?? '').replace(/\s*https?:\/\/\S+\s*$/, '').trim();
+      const tm = /^(.*?)\s*(?:\(pp?\.[^)]*\))?\s*\.\s+(\S.*)$/.exec(tail);
+      const bookTitle = (tm ? tm[1] : tail.replace(/\(pp?\.[^)]*\)/, '')).replace(/[.\s]+$/, '').trim();
+      if (!bookTitle) add('missing', 'book title');
+      if (!tm || !tm[2].replace(/[.\s]/g, '')) add('missing', 'publisher');
+    } else if (type === 'webpage') {
+      if (!link || isDoi) add('missing', 'URL');
+      if (!after.length && personal) add('missing', 'site name');
+    } else if (type === 'report') {
+      if (!after.length && !link) add('missing', 'publisher or URL');
+    }
+    if (/\bRetrieved from\b/i.test(original) && !/\bRetrieved\s+[A-Z][a-z]+\.?\s+\d/.test(original)) add('check', 'remove “Retrieved from” (keep only for a retrieval date)');
+    if (link && /[.,;]$/.test(link)) add('check', 'no full stop after a URL or DOI');
+    if (!link && !/[.?!]$/.test(original)) add('check', 'end the entry with a full stop');
+
+    const annotated = original + tags.map(t => ` [${t.kind === 'missing' ? 'MISSING' : 'CHECK'}: ${t.label}]`).join('');
+    const year = dm ? (/\d{4}[a-z]?/.exec(dm[0]) || ['n.d.'])[0].toLowerCase() : '';
+    const firstAuthor = personal ? authorPart.split(',')[0].trim() : authorPart.replace(/\.$/, '').trim();
+    return {index: i + 1, original, annotated, type, tags, authorPart, firstAuthor, year,
+      status: tags.some(t => t.kind === 'missing') ? 'Missing' : tags.length ? 'Warnings' : 'OK'};
+  });
+
+  // alphabetical order by author (or title when there is no author)
+  const key = e => (e.authorPart || e.original).toLowerCase().replace(/[^a-z0-9 ]/g, '');
+  const outOfOrder = entries.filter((e, i) => i > 0 && key(e).localeCompare(key(entries[i - 1])) < 0).map(e => e.index);
+  if (outOfOrder.length) warnings.push('Reference entries are not in alphabetical order (first out of place: entry ' + outOfOrder[0] + ').');
+
+  // in-text citations
+  const norm = s => s.toLowerCase().replace(/[’']/g, "'").replace(/[^a-z' -]/g, '').trim();
+  const citations = [];
+  const YEAR = String.raw`(\d{4}[a-z]?|n\.\s?d\.)`;
+  for (const pm of body.matchAll(/\(([^()]+)\)/g)) {
+    for (let part of pm[1].split(';')) {
+      part = part.trim().replace(/^(?:e\.g\.,?|see also|see|cf\.)\s+/i, '');
+      const m = new RegExp(String.raw`^([A-Z][^,]*?(?:,\s*[A-Z][^,]*?)*?),\s*` + YEAR + String.raw`(?:[,\s]|$)`).exec(part);
+      if (m && !/\d/.test(m[1])) citations.push({authors: m[1].trim(), year: m[2]});
+    }
+  }
+  const narrative = new RegExp(String.raw`\b([A-Z][A-Za-z'’\-]+(?:\s+[A-Z][A-Za-z'’\-]+)*(?:\s+et al\.|\s+(?:and|&)\s+[A-Z][A-Za-z'’\-]+)?)\s+\(` + YEAR + String.raw`(?:,[^)]*)?\)`, 'g');
+  for (const m of body.matchAll(narrative)) citations.push({authors: m[1].replace(/^(?:As|In|By|From|And|The|According to|Following|While|When|See)\s+/, ''), year: m[2]});
+  for (const c of citations) {
+    c.year = c.year.replace(/\s/g, '').toLowerCase();
+    const names = c.authors.replace(/\bet al\.?/, '').split(/\s*(?:,|&|\band\b)\s*/).map(norm).filter(Boolean);
+    c.author = c.authors;
+    c.matched = entries.some(e => {
+      if (e.year !== c.year) return false;
+      const first = norm(e.firstAuthor), all = norm(e.authorPart);
+      return names.length && (first === names[0] || first.startsWith(names[0] + ' ') || (!/,/.test(e.authorPart) && first === norm(c.authors)))
+        && names.slice(1).every(n => all.includes(n));
+    });
+    c.entries = entries.filter(e => e.year === c.year && (norm(e.firstAuthor) === names[0] || norm(e.firstAuthor).startsWith(names[0] + ' '))).map(e => e.index);
+  }
+  const unmatchedCitations = citations.filter(c => !c.matched);
+  const citedIdx = new Set(citations.filter(c => c.matched).flatMap(c => c.entries));
+  const uncitedEntries = body.trim() ? entries.filter(e => !citedIdx.has(e.index)).map(e => e.index) : [];
+  if (!body.trim() && entries.length) warnings.push('No essay text before the References heading, so in-text citations were not cross-checked.');
+  return {entries, citations, unmatchedCitations, uncitedEntries, warnings,
+    summary: {entryCount: entries.length,
+      missingCount: entries.reduce((n, e) => n + e.tags.filter(t => t.kind === 'missing').length, 0),
+      checkCount: entries.reduce((n, e) => n + e.tags.filter(t => t.kind === 'check').length, 0),
+      unmatchedCitationCount: unmatchedCitations.length, uncitedEntryCount: uncitedEntries.length}};
+
+}
+// --- Rewrite: mechanical fixes only; missing details become placeholders, never invented values.
+const RW_DATE = new RegExp(String.raw`\(\s*(?:\d{4}[a-z]?(?:,\s*[A-Z][a-z]+\.?(?:\s+\d{1,2}(?:\s*[–-]\s*\d{1,2})?)?)?|n\.\s?d\.|in press)\s*\)|\(\[year\]\)`, 'i');
+const PLACEHOLDER_SRC = String.raw`\(\[year\]\)|\[(?:author|title|pages|DOI or URL|URL|publisher|site name|editors)\]`;
+const RW_LINK = /(^|\s)((?:https?:\/\/|doi:)\s*\S[\s\S]*|\[(?:DOI or URL|URL)\])$/i;
+function maskPlaceholders(s) {
+  return String(s).replace(/\(\[year\]\)/g, '(1000)').replace(/\[author\]/g, 'Author').replace(/\[title\]/g, 'Title')
+    .replace(/\[pages\]/g, '1').replace(/\[DOI or URL\]/g, 'https://doi.org/10.0/x').replace(/\[URL\]/g, 'https://example.org/x')
+    .replace(/\[publisher\]/g, 'Publisher').replace(/\[site name\]/g, 'Site').replace(/\[editors\]/g, 'A. Editor');
+}
+function checkOne(s) { return checkDocument('References\n' + s).entries[0]; }
+function apaSortKey(s) { return String(s).replace(new RegExp(PLACEHOLDER_SRC, 'g'), '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim(); }
+function apaCompare(a, b) { return apaSortKey(a).localeCompare(apaSortKey(b), 'en'); }
+
+function rewriteEntry(entry) {
+  const original = String(typeof entry === 'string' ? entry : entry.original).trim();
+  const changes = [];
+  const note = (before, after, label) => { if (before !== after && !changes.includes(label)) changes.push(label); return after; };
+  const first = checkOne(maskPlaceholders(original)) || {tags: [], type: 'unknown'};
+  const labels = first.tags.map(t => t.label), gaps = new Set(first.tags.filter(t => t.kind === 'missing').map(t => t.label));
+  const type = first.type;
+
+  let text = original.replace(/[ \t]{2,}/g, ' ');
+  if (!/\.\s\.\s\.|…/.test(text)) text = text.replace(/ +([,.;:!?])(?=\s|$)/g, '$1');
+  note(original, text, 'Removed doubled spaces and stray spaces before punctuation.');
+
+  // split into author / date / text / link
+  let author = '', date = '', rest, dateStop = true;
+  const dm = RW_DATE.exec(text);
+  if (dm) {
+    author = text.slice(0, dm.index).trim(); date = dm[0];
+    const after = text.slice(dm.index + dm[0].length); dateStop = /^\s*\./.test(after); rest = after.replace(/^\s*\.?\s*/, '');
+  } else {
+    const pm = /^((?:[A-Z][A-Za-z'’\- ]+,\s*(?:[A-Z]\.[\s-]*)+(?:,\s*|,?\s*(?:&|and)\s+)?)+)/.exec(text);
+    const sm = /^(.+?[.?!])\s+(?=\S)/.exec(text);
+    if (pm) { author = pm[1].trim(); rest = text.slice(pm[1].length).trim(); }
+    else if (sm && /[.?!](\s|$)/.test(text.slice(sm[0].length))) { author = sm[1]; rest = text.slice(sm[0].length); }
+    else rest = text;
+  }
+  const lm = RW_LINK.exec(rest);
+  let textPart = (lm ? rest.slice(0, lm.index) : rest).trim(), link = lm ? lm[2].trim() : '';
+
+  // authors
+  if (/\b[A-Z]\.(?:\s|,|$)/.test(author)) {
+    author = note(author, author.replace(/(^|,\s*|&\s*|\band\s+)((?:[A-Z]\.\s*)+)([A-Z][A-Za-z'’\-]+)\.?(?=\s*(?:,|&|\band\b|$))/g,
+      (m, pre, ini, sur) => `${pre}${sur}, ${ini.trim()}`), 'Moved initials after the surname (Surname, A.).');
+    author = note(author, author.replace(/,?\s+and\s+(?=[A-Z])/g, ', & '), 'Changed “and” to “&” before the final author.');
+    author = note(author, author.replace(/([^,\s])\s*&\s*/g, '$1, & '), 'Added a comma before “&”.');
+  }
+  if (author && !/[.)]$/.test(author)) author = note(author, author + '.', 'Added a full stop after the author.');
+  if (!author && gaps.has('author')) { author = '[author].'; changes.push('Added a placeholder for the missing author.'); }
+
+  // date
+  if (!date) { date = '([year])'; changes.push('Added a placeholder for the missing year.'); }
+  else if (!dateStop) changes.push('Added a full stop after the date.');
+
+  // title and source
+  if (!/\bRetrieved\s+[A-Z][a-z]+\.?\s+\d/.test(textPart)) textPart = note(textPart, textPart.replace(/\s*\bRetrieved from\b[:,]?\s*$/i, ''), 'Removed “Retrieved from”.');
+  if (labels.includes('publisher location is an APA 6 leftover'))
+    textPart = note(textPart, textPart.replace(/([.?!)]\s+)[A-Z][A-Za-z'’\-]+(?:\s[A-Z][A-Za-z'’\-]+){0,3}(?:,\s*[A-Z][A-Za-z.]*(?:\s[A-Z][A-Za-z.]*){0,2})?\s*:\s+(?=[A-Z][^\d:.?!]*[.?!]?$)/, '$1'), 'Removed the APA 6 publisher location.');
+  textPart = note(textPart, textPart.replace(/((?:,|\bpp?\.)\s*[A-Za-z]?\d+)\s*-\s*([A-Za-z]?\d+)/g, '$1–$2'), 'Changed the hyphen in the page range to an en dash.');
+  if (!textPart && gaps.has('title')) { textPart = '[title].'; changes.push('Added a placeholder for the missing title.'); }
+  else if (textPart && !/[.?!]$/.test(textPart)) textPart = note(textPart, textPart + '.', 'Added a missing full stop.');
+  const addPh = (label, fn) => { const next = fn(textPart); if (next !== textPart) { textPart = next; changes.push(`Added a placeholder for the missing ${label}.`); } };
+  if (type === 'journal' && gaps.has('page range or article number') && !textPart.includes('[pages]')) addPh('page range', s => s.replace(/\.$/, ', [pages].'));
+  if (type === 'chapter') {
+    if (gaps.has('editors') && !textPart.includes('[editors]') && !/\(Eds?\.\)/.test(textPart)) addPh('editors', s => s.replace(/\bIn\s+/, 'In [editors] (Eds.), '));
+    if (gaps.has('page range (pp. x–y)') && !textPart.includes('[pages]')) addPh('page range', s => s.replace(/(\(Eds?\.\),\s*[^.]*?)\.(?=\s|$)/, '$1 (pp. [pages]).'));
+  }
+  if ((gaps.has('publisher') || gaps.has('publisher or URL')) && !textPart.includes('[publisher]')) addPh('publisher', s => s + ' [publisher].');
+  if (gaps.has('site name') && !textPart.includes('[site name]')) addPh('site name', s => s + ' [site name].');
+
+  // link
+  link = note(link, link.replace(/^doi:\s*/i, 'https://doi.org/').replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, 'https://doi.org/'), 'Wrote the DOI as https://doi.org/….');
+  link = note(link, link.replace(/[.,;]+$/, ''), 'Removed the full stop after the URL or DOI.');
+  if (!link && type === 'journal' && gaps.has('DOI')) { link = '[DOI or URL]'; changes.push('Added a placeholder for the missing DOI or URL.'); }
+  if (!link && type === 'webpage' && gaps.has('URL')) { link = '[URL]'; changes.push('Added a placeholder for the missing URL.'); }
+
+  const rewritten = [author, date + '.', textPart, link].filter(Boolean).join(' ');
+  if (rewritten === original) return {original, rewritten: original, changes: [], unresolved: []};
+  const unresolved = [...new Set((rewritten.match(new RegExp(PLACEHOLDER_SRC, 'g')) || []))];
+  return {original, rewritten, changes, unresolved};
+}
+function rewriteDocument(text) {
+  const checked = checkDocument(text);
+  const rewrites = checked.entries.map(e => ({index: e.index, ...rewriteEntry(e)}));
+  return {...checked, rewrites, correctedList: rewrites.map(r => r.rewritten).sort(apaCompare).join('\n')};
+}
+// Split a reference into runs for display/clipboard: italic title or journal, highlighted placeholders.
+function referenceSegments(text) {
+  const t = String(text); let range = null;
+  const type = (checkOne(maskPlaceholders(t)) || {}).type;
+  const dm = RW_DATE.exec(t);
+  if (dm && type && type !== 'unknown') {
+    let start = dm.index + dm[0].length; start += /^\s*\.?\s*/.exec(t.slice(start))[0].length;
+    const lm = RW_LINK.exec(t.slice(start)), body = t.slice(start, lm ? start + lm.index : t.length);
+    let titleEnd = body.length;
+    for (let i = 0, depth = 0; i < body.length; i++) {
+      const ch = body[i]; depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+      if (depth <= 0 && /[.?!]/.test(ch) && /^(?:\s+[A-Z0-9(“"‘'[]|\s*$)/.test(body.slice(i + 1))) { titleEnd = i; break; }
+    }
+    if (type === 'journal') {
+      const src = body.slice(titleEnd + 1), jm = /^\s*([^,]+,\s*\d+)/.exec(src);
+      if (jm) { const s0 = start + titleEnd + 1 + src.indexOf(jm[1]); range = [s0, s0 + jm[1].length]; }
+    } else if (type === 'chapter') {
+      const cm = /\(Eds?\.\),\s*/.exec(body);
+      if (cm) { const s0 = cm.index + cm[0].length, em = /\s*\(pp?\.|\.(?=\s|$)/.exec(body.slice(s0)); range = [start + s0, start + s0 + (em ? em.index : body.length - s0)]; }
+    } else {
+      const title = body.slice(0, titleEnd).replace(/\s*\([^()]*\)$/, '');
+      if (title && !title.startsWith('[')) range = [start, start + title.length];
+    }
+  }
+  const phs = [...t.matchAll(new RegExp(PLACEHOLDER_SRC, 'g'))].map(m => [m.index, m.index + m[0].length]);
+  const cuts = [...new Set([0, t.length, ...(range || []), ...phs.flat()])].sort((a, b) => a - b), segs = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const a = cuts[i], b = cuts[i + 1];
+    segs.push({text: t.slice(a, b), italic: !!range && a >= range[0] && b <= range[1], placeholder: phs.some(([x, y]) => a >= x && b <= y)});
+  }
+  return segs;
+}
+// Word document.xml to plain text: paragraphs, w:br/w:cr line breaks, w:tab, hyperlinks; deleted text ignored.
+function docxXmlToText(xml) {
+  const ent = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(+d)).replace(/&amp;/g, '&');
+  const clean = String(xml).replace(/<w:del\b[^>]*\/>/g, '').replace(/<w:del\b[\s\S]*?<\/w:del>/g, '').replace(/<w:delText\b[\s\S]*?<\/w:delText>/g, '')
+    .replace(/<w:pPr\b[\s\S]*?<\/w:pPr>/g, '').replace(/<w:rPr\b[\s\S]*?<\/w:rPr>/g, '').replace(/<w:instrText\b[\s\S]*?<\/w:instrText>/g, '');
+  const out = []; let cur = null;
+  for (const m of clean.matchAll(/<w:p(?=[\s>\/])[^>]*?(\/)?>|<\/w:p>|<w:t(?=[\s>])[^>]*>([\s\S]*?)<\/w:t>|<w:(br|cr|tab)\b[^>]*\/?>/g)) {
+    const tok = m[0];
+    if (tok.startsWith('<w:p')) { if (m[1]) out.push(''); else cur = ''; }
+    else if (tok === '</w:p>') { if (cur !== null) out.push(cur); cur = null; }
+    else if (cur === null) continue;
+    else if (m[3]) cur += m[3] === 'tab' ? '\t' : '\n';
+    else cur += ent(m[2]);
+  }
+  return out.join('\n');
+}
+// END CHECKER
+const $ = id => document.getElementById(id);
+const sample = $('sample-text').textContent.trim();
+const TYPE_LABELS = {journal: 'Journal article', book: 'Book', chapter: 'Book chapter', webpage: 'Webpage', report: 'Report', unknown: 'Unknown type'};
+const HEADING = /(?:^|\n)[ \t]*(?:references|reference list|bibliography|works cited)[ \t]*:?[ \t]*(?:\n|$)/i;
+let state = null, previousText = null, report = '';
+const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const selectedMode = () => document.querySelector('input[name=mode]:checked')?.value || 'check';
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const tagText = t => `[${t.kind === 'missing' ? 'MISSING' : 'CHECK'}: ${t.label}]`;
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(k => k != null)); return n; };
+const entryLabel = e => `entry ${e.index} (${(e.firstAuthor || e.original.slice(0, 30)).replace(/[.,]+$/, '')}, ${e.year || 'no year'})`;
+
+function announce(msg) { const s = $('status'); s.textContent = ''; setTimeout(() => { s.textContent = msg; }, 50); }
+function showMsg(id, msg) { const p = $(id); p.hidden = false; p.textContent = msg; }
+function hideMsgs() { $('formMsg').hidden = true; $('uploadError').hidden = true; }
+function syncModeLabel() { $('check').textContent = selectedMode() === 'rewrite' ? 'Check and rewrite' : 'Check references'; }
+
+try { const saved = localStorage.getItem('apa7-mode'); const r = saved && document.querySelector(`input[name=mode][value="${saved === 'rewrite' ? 'rewrite' : 'check'}"]`); if (r) r.checked = true; } catch {}
+syncModeLabel();
+document.querySelectorAll('input[name=mode]').forEach(x => x.addEventListener('change', () => {
+  try { localStorage.setItem('apa7-mode', x.value); } catch {}
+  syncModeLabel(); if (!$('results').hidden && $('doc').value.trim()) runCheck({focus: false});
+}));
+
+function renderSegments(target, text) {
+  target.replaceChildren();
+  for (const s of referenceSegments(text)) {
+    if (s.placeholder) target.append(el('mark', {className: 'ph', textContent: s.text}));
+    else if (s.italic) target.append(el('i', {textContent: s.text}));
+    else target.append(document.createTextNode(s.text));
+  }
+}
+const escHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const segmentsHtml = text => referenceSegments(text).map(s => s.italic ? `<i>${escHtml(s.text)}</i>` : escHtml(s.text)).join('');
+
+function focusEntry(n) {
+  const card = $('entry-' + n); if (!card) return;
+  if (card.hidden) setFilter('all');
+  card.scrollIntoView({block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth'}); card.focus({preventScroll: true});
+}
+function entryLink(e, text) { const a = el('a', {href: '#entry-' + e.index, textContent: text}); a.addEventListener('click', ev => { ev.preventDefault(); focusEntry(e.index); }); return a; }
+function setFilter(f) {
+  document.querySelectorAll('.filter').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
+  document.querySelectorAll('#output .entry').forEach(x => { x.hidden = f !== 'all' && x.dataset.status !== f; });
+}
+const firstName = s => s.toLowerCase().replace(/\bet al\.?/, '').split(/\s*(?:,|&|\band\b)\s*/)[0].replace(/[^a-z' -]/g, '').trim();
+
+function runCheck({focus = true} = {}) {
+  const text = $('doc').value;
+  hideMsgs();
+  if (!text.trim()) { $('results').hidden = true; showMsg('formMsg', 'Paste some text or choose a file first.'); $('doc').focus(); return; }
+  const mode = selectedMode(), r = mode === 'rewrite' ? rewriteDocument(text) : checkDocument(text);
+  state = {r, mode, choices: new Map((r.rewrites || []).map(rw => [rw.index, {use: true, text: rw.rewritten}]))};
+  const rewriting = mode === 'rewrite';
+
+  const stats = [['Entries', r.summary.entryCount, false], ['Missing elements', r.summary.missingCount, true], ['Items to check', r.summary.checkCount, true],
+    ['Unmatched citations', r.summary.unmatchedCitationCount, true], ['Uncited entries', r.summary.uncitedEntryCount, true]];
+  if (rewriting) stats.push(['Suggested fixes', r.rewrites.filter(x => x.changes.length).length, false], ['Placeholders', r.rewrites.reduce((n, x) => n + x.unresolved.length, 0), true]);
+  $('summary').replaceChildren(...stats.map(([label, n, bad]) => el('div', {className: 'stat' + (bad && n > 0 ? ' bad' : '')}, el('span', {className: 'num', textContent: String(n)}), el('span', {className: 'lbl', textContent: label}))));
+
+  const notices = [];
+  for (const w of r.warnings) notices.push(el('p', {className: 'notice', textContent: w}));
+  if (r.unmatchedCitations.length) {
+    const ul = el('ul');
+    for (const c of r.unmatchedCitations) {
+      const near = r.entries.find(e => firstName(e.firstAuthor) === firstName(c.author));
+      ul.append(el('li', {}, `${c.author} (${c.year})`, near ? ' – closest: ' : null, near ? entryLink(near, entryLabel(near)) : null));
+    }
+    notices.push(el('div', {className: 'notice'}, 'Citations with no matching reference:', ul));
+  }
+  if (r.uncitedEntries.length) {
+    const ul = el('ul'); for (const n of r.uncitedEntries) { const e = r.entries[n - 1]; ul.append(el('li', {}, entryLink(e, entryLabel(e)))); }
+    notices.push(el('div', {className: 'notice'}, 'Reference entries never cited in the text:', ul));
+  }
+  if (!r.entries.length) notices.push(el('p', {className: 'notice', textContent: 'No reference entries were found.'}));
+  $('notices').replaceChildren(...notices);
+
+  $('output').replaceChildren(...r.entries.map(e => buildCard(e, rewriting ? r.rewrites[e.index - 1] : null)));
+  document.querySelectorAll('.filter').forEach(b => { const q = b.dataset.filter, n = q === 'all' ? r.entries.length : r.entries.filter(e => e.status === q).length; b.querySelector('span').textContent = `(${n})`; b.setAttribute('aria-label', `${b.firstChild.textContent.trim()}: ${n} entries`); });
+  setFilter('all');
+  $('rewriteToolbar').hidden = $('corrected').hidden = $('placeholderNote').hidden = !rewriting;
+  if (!rewriting || !r.entries.length) $('rewriteToolbar').hidden = $('corrected').hidden = true;
+  $('undo').hidden = previousText === null;
+  updateExports();
+  $('results').hidden = false;
+  announce(`${r.summary.entryCount} entries checked: ${r.summary.missingCount} missing elements, ${r.summary.checkCount} items to check.` + (rewriting ? ' Suggestions are shown under each entry.' : ''));
+  if (focus) $('results-title').focus();
+}
+
+function buildCard(e, rw) {
+  const id = e.index, art = el('article', {className: 'entry', id: 'entry-' + id, tabIndex: -1});
+  art.dataset.status = e.status; art.setAttribute('aria-labelledby', 'entry-title-' + id);
+  const badge = el('span', {className: 'badge ' + e.status}, el('span', {className: 'sr', textContent: 'Status: '}), e.status);
+  art.append(el('div', {className: 'entry-head'}, el('h3', {id: 'entry-title-' + id, textContent: `Entry ${id}`}), el('span', {className: 'chip', textContent: TYPE_LABELS[e.type] || 'Unknown type'}), badge));
+  const p = el('p', {className: 'ref'}, e.original + ' ');
+  for (const t of e.tags) p.append(el('span', {className: 'tag ' + t.kind, textContent: tagText(t)}), ' ');
+  if (rw) art.append(el('p', {className: 'kicker', textContent: 'Original'}));
+  art.append(p);
+  if (!rw) return art;
+  const sug = el('p', {className: 'ref suggested', id: 'suggested-' + id}); renderSegments(sug, rw.rewritten);
+  const changes = rw.changes.length ? el('ul', {className: 'changes'}, ...rw.changes.map(c => el('li', {textContent: c}))) : el('p', {className: 'changes', textContent: 'No changes needed.'});
+  const cb = el('input', {type: 'checkbox', id: 'use-' + id, checked: true}), editBtn = el('button', {type: 'button', className: 'quiet', textContent: 'Edit'});
+  editBtn.setAttribute('aria-expanded', 'false'); editBtn.setAttribute('aria-controls', 'edit-' + id); editBtn.setAttribute('aria-label', `Edit suggestion for entry ${id}`);
+  const ta = el('textarea', {id: 'edit-text-' + id, value: rw.rewritten}), area = el('div', {className: 'edit-area', id: 'edit-' + id, hidden: true}, el('label', {className: 'field-label', htmlFor: 'edit-text-' + id, textContent: `Edit suggestion for entry ${id}`}), ta);
+  cb.addEventListener('change', () => { state.choices.get(id).use = cb.checked; sug.classList.toggle('unused', !cb.checked); updateExports(); announce(cb.checked ? `Suggestion for entry ${id} will be used.` : `Entry ${id} will keep the original text.`); });
+  editBtn.addEventListener('click', () => { const open = area.hidden; area.hidden = !open; editBtn.setAttribute('aria-expanded', String(open)); editBtn.textContent = open ? 'Done' : 'Edit'; if (open) ta.focus(); });
+  ta.addEventListener('input', () => { state.choices.get(id).text = ta.value; renderSegments(sug, ta.value || rw.rewritten); updateExports(); });
+  art.append(el('p', {className: 'kicker', textContent: 'Suggested'}), sug, changes, el('div', {className: 'row choice-row'}, el('label', {className: 'choice', htmlFor: 'use-' + id}, cb, ' Use suggestion'), editBtn), area);
+  return art;
+}
+
+function acceptedList() {
+  if (!state || !state.r.rewrites) return [];
+  return state.r.rewrites.map(rw => { const c = state.choices.get(rw.index); return c.use ? (c.text.trim() || rw.rewritten) : rw.original; }).sort(apaCompare);
+}
+function updateExports() {
+  const {r, mode} = state, cite = c => `${c.author} (${c.year})`;
+  report = `APA 7 Reference Checker report\nMode: ${mode === 'rewrite' ? 'Check and suggest a corrected version' : 'Check only'}\nDate: ${today()}\n`
+    + `Entries: ${r.summary.entryCount}; missing elements: ${r.summary.missingCount}; items to check: ${r.summary.checkCount}\n`
+    + (r.warnings.length ? 'Warnings: ' + r.warnings.join(' ') + '\n' : '')
+    + `Citations with no matching reference: ${r.unmatchedCitations.map(cite).join('; ') || 'none'}\n`
+    + `Reference entries never cited: ${r.uncitedEntries.map(n => entryLabel(r.entries[n - 1])).join('; ') || 'none'}\n\n`
+    + r.entries.map(e => `${e.index}. [${e.status}] ${e.annotated}`).join('\n\n');
+  if (mode === 'rewrite' && r.entries.length) {
+    const list = acceptedList();
+    report += `\n\nCorrected references (accepted suggestions, alphabetical)\nPlaceholders in square brackets need details from the original source.\n\n${list.join('\n')}`;
+    $('correctedText').value = list.join('\n');
+    $('correctedList').replaceChildren(...list.map(x => { const p = el('p', {className: 'hang'}); renderSegments(p, x); return p; }));
+  }
+  report += '\n\nVerify every detail against the original source.';
+  $('reportText').value = report;
+}
+
+function download(name, text) {
+  const a = el('a', {href: URL.createObjectURL(new Blob([text], {type: 'text/plain;charset=utf-8'})), download: name});
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+function selectFallback(textarea) {
+  textarea.closest('details').open = true; textarea.focus(); textarea.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {}
+  return ok;
+}
+
+$('check').addEventListener('click', () => runCheck());
+$('sample').addEventListener('click', () => { $('doc').value = sample; previousText = null; runCheck(); });
+$('clear').addEventListener('click', () => { $('doc').value = ''; $('results').hidden = true; hideMsgs(); previousText = null; state = null; $('undo').hidden = true; announce('Cleared.'); $('doc').focus(); });
+$('doc').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runCheck(); } });
+$('doc').addEventListener('input', () => { if (previousText !== null) { previousText = null; $('undo').hidden = true; } });
+document.querySelector('.filters').addEventListener('click', e => { const b = e.target.closest('.filter'); if (b) setFilter(b.dataset.filter); });
+
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(report); announce('Annotated list copied.'); }
+  catch { announce(selectFallback($('reportText')) ? 'Annotated list copied.' : 'Report text selected. Press Ctrl or Command plus C to copy.'); }
+});
+$('download').addEventListener('click', () => { download(`apa7-check-report-${today()}.txt`, report); announce('Report downloaded.'); });
+$('copyCorrected').addEventListener('click', async () => {
+  const list = acceptedList(), txt = list.join('\n');
+  const html = list.map(x => `<p style="margin:0 0 0 0.5in;text-indent:-0.5in">${segmentsHtml(x)}</p>`).join('');
+  try {
+    if (navigator.clipboard && window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({'text/plain': new Blob([txt], {type: 'text/plain'}), 'text/html': new Blob([html], {type: 'text/html'})})]);
+    else await navigator.clipboard.writeText(txt);
+    announce('Corrected list copied.');
+  } catch {
+    try { await navigator.clipboard.writeText(txt); announce('Corrected list copied as plain text.'); }
+    catch { announce(selectFallback($('correctedText')) ? 'Corrected list copied as plain text.' : 'Corrected list selected. Press Ctrl or Command plus C to copy.'); }
+  }
+});
+$('downloadCorrected').addEventListener('click', () => { download(`apa7-corrected-references-${today()}.txt`, acceptedList().join('\n') + '\n'); announce('Corrected references downloaded.'); });
+$('replace').addEventListener('click', () => {
+  const txt = $('doc').value, m = HEADING.exec(txt);
+  if (!m) { announce('No References heading was found, so nothing was replaced. Add a References heading and check again.'); return; }
+  const end = m.index + m[0].length, list = acceptedList();
+  previousText = txt;
+  $('doc').value = txt.slice(0, end) + (m[0].endsWith('\n') ? '' : '\n') + list.join('\n') + '\n';
+  runCheck({focus: false}); $('undo').hidden = false;
+  announce(`References replaced with ${list.length} entries. Undo is available.`);
+});
+$('undo').addEventListener('click', () => {
+  if (previousText === null) return;
+  $('doc').value = previousText; previousText = null;
+  runCheck({focus: false}); $('undo').hidden = true; $('replace').focus();
+  announce('Previous document restored.');
+});
+
+// --- files
+function fileProblem(f) {
+  const name = f.name.toLowerCase();
+  if (f.size > 10 * 1024 * 1024) return 'This file is larger than 10 MB. Choose a smaller file or paste the text.';
+  if (name.endsWith('.pdf')) return 'PDF files are not supported. Copy the text from the PDF and paste it instead.';
+  if (name.endsWith('.doc')) return 'Older .doc files are not supported. Save the file as .docx in Word, or paste the text.';
+  if (!name.endsWith('.txt') && !name.endsWith('.docx')) return 'Unsupported file type. Choose a .txt or .docx file.';
+  return '';
+}
+function setBusy(on) {
+  for (const id of ['check', 'sample', 'clear', 'upload']) $(id).disabled = on;
+  $('doc').readOnly = on; $('doc').setAttribute('aria-busy', String(on));
+  $('fileBusy').textContent = on ? 'Reading file…' : '';
+}
+async function loadFile(f) {
+  if (!f) return;
+  hideMsgs();
+  const problem = fileProblem(f);
+  if (problem) { showMsg('uploadError', problem); return; }
+  setBusy(true);
+  try {
+    const text = f.name.toLowerCase().endsWith('.docx') ? await readDocx(f) : await f.text();
+    if (!text.trim()) throw Object.assign(Error('empty'), {code: 'EMPTY'});
+    $('doc').value = text; previousText = null;
+    setBusy(false); runCheck();
+  } catch (e) {
+    showMsg('uploadError', e.code === 'NO_DECOMPRESSION' ? 'This browser is too old to read .docx files. Update the browser, or paste the text instead.'
+      : e.code === 'EMPTY' ? 'The file contains no readable text.'
+      : f.name.toLowerCase().endsWith('.docx') ? 'This .docx file appears to be damaged or is not a Word document, so it could not be read. Paste the text instead.'
+      : 'The file could not be read. Paste the text instead.');
+  } finally { setBusy(false); $('upload').value = ''; }
+}
+$('upload').addEventListener('change', ev => loadFile(ev.target.files[0]));
+const doc = $('doc');
+['dragenter', 'dragover'].forEach(t => doc.addEventListener(t, e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); doc.classList.add('dragging'); } }));
+['dragleave', 'dragend'].forEach(t => doc.addEventListener(t, () => doc.classList.remove('dragging')));
+doc.addEventListener('drop', e => { doc.classList.remove('dragging'); const f = e.dataTransfer?.files?.[0]; if (f) { e.preventDefault(); loadFile(f); } });
+
+async function readDocx(file) {
+  if (!('DecompressionStream' in window)) throw Object.assign(Error('DOCX decompression unavailable'), {code: 'NO_DECOMPRESSION'});
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let e = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) if (bytes[i] === 80 && bytes[i + 1] === 75 && bytes[i + 2] === 5 && bytes[i + 3] === 6) { e = i; break; }
+  if (e < 0) throw Error('Invalid zip');
+  const view = new DataView(bytes.buffer);
+  const count = view.getUint16(e + 10, true); let off = view.getUint32(e + 16, true);
+  for (let n = 0; n < count; n++) {
+    if (view.getUint32(off, true) !== 0x02014b50) throw Error('Invalid entry');
+    const method = view.getUint16(off + 10, true), size = view.getUint32(off + 20, true), nameLen = view.getUint16(off + 28, true), extra = view.getUint16(off + 30, true), comment = view.getUint16(off + 32, true), local = view.getUint32(off + 42, true);
+    const name = new TextDecoder().decode(bytes.slice(off + 46, off + 46 + nameLen));
+    if (name === 'word/document.xml') {
+      const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true), data = bytes.slice(start, start + size);
+      let xml;
+      if (method === 0) xml = data;
+      else if (method === 8) xml = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+      else throw Error('Unsupported compression');
+      return docxXmlToText(new TextDecoder().decode(xml));
+    }
+    off += 46 + nameLen + extra + comment;
+  }
+  throw Error('Document text not found');
+}
+</script></body></html>
